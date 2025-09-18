@@ -1,0 +1,73 @@
+
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Realtime Chat — Login</title>
+<style>
+:root{--bg:#0b1220;--card:#071025;--accent:#7c3aed}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(135deg,#041024,#09203b);color:#fff;display:flex;align-items:center;justify-content:center;height:100vh}
+.card{background:linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.01));padding:20px;border-radius:12px;min-width:320px;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+input{width:100%;padding:10px;margin:8px 0;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:#fff}
+.button-row{display:flex;gap:8px}
+button{flex:1;padding:10px;border-radius:8px;border:none;cursor:pointer}
+.btn-login{background:linear-gradient(90deg,#06b6d4,#7c3aed);color:#fff}
+.btn-register{background:linear-gradient(90deg,#f59e0b,#ef4444);color:#fff}
+.hint{font-size:13px;color:#9ca3af;margin-top:8px}
+.switch{margin-top:10px;text-align:right}
+.switch button{padding:6px 10px;border-radius:999px;border:none;background:rgba(255,255,255,0.04);color:#fff;cursor:pointer}
+.dark body{background:#0b1220}
+@media(max-width:420px){.card{min-width:260px;padding:16px}}
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>Realtime Chat</h2>
+  <input id="username" placeholder="Username"/>
+  <input id="password" type="password" placeholder="Password"/>
+  <div class="button-row">
+    <button class="btn-login" onclick="login()">Login</button>
+    <button class="btn-register" onclick="register()">Register</button>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+    <label><input type="checkbox" id="remember"/> Remember me</label>
+    <div class="switch"><button onclick="toggleTheme()">🌙 Toggle</button></div>
+  </div>
+  <p id="hint" class="hint"></p>
+</div>
+
+<script>
+async function register(){
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  if(!username||!password){ show('Enter both username & password'); return; }
+  const res = await fetch('/api/register', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ username, password }) });
+  const j = await res.json();
+  if(res.ok){ show('Registered! Your ID: '+j.user.id, true); }
+  else show(j.error||'Error');
+}
+
+async function login(){
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const remember = document.getElementById('remember').checked;
+  if(!username||!password){ show('Enter both'); return; }
+  const res = await fetch('/api/login', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ username, password }) });
+  const j = await res.json();
+  if(res.ok){
+    localStorage.setItem('currentUser', JSON.stringify(j.user));
+    if(remember) localStorage.setItem('rememberedUser', username);
+    else localStorage.removeItem('rememberedUser');
+    window.location.href = '/dashboard.html';
+  } else {
+    show(j.error||'Login failed');
+  }
+}
+
+function show(m, ok){ const el=document.getElementById('hint'); el.style.color = ok? '#7efc9a':'#ff8b8b'; el.innerText = m; }
+function toggleTheme(){ document.documentElement.classList.toggle('dark'); }
+window.onload = function(){ const r = localStorage.getItem('rememberedUser'); if(r){ document.getElementById('username').value = r; document.getElementById('remember').checked = true; } const msg = localStorage.getItem('logoutMessage'); if(msg){ document.getElementById('hint').innerText = msg; localStorage.removeItem('logoutMessage'); } };
+</script>
+</body>
+</html>
